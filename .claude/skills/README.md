@@ -43,6 +43,64 @@ exfiltration. Nothing malicious found. Things worth knowing:
 - `design/scripts/logo/generate.py` validates Atlas Cloud media URLs against
   redirects to private/local addresses before downloading — good SSRF hygiene.
 
+## Making these available outside this repo
+
+These are **project skills** — they load only in Claude Code sessions opened in
+this repository. There is no single switch that turns them on everywhere;
+[custom skills do not sync across surfaces](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview#cross-surface-availability).
+Pick the route that matches where you want them.
+
+### Route 1 — claude.ai account (Cowork, cloud sessions, routines, claude.ai)
+
+This is the closest thing to "universal". Upload each skill as a **zip** under
+**Settings → Features** on claude.ai (or **Customize** in the desktop app
+sidebar). Requires Pro, Max, Team or Enterprise with code execution enabled;
+skills are per-user and cannot be pushed org-wide by an admin.
+
+Build the zips with:
+
+```bash
+bash .claude/skills/build-zips.sh      # writes dist-skills/*.zip
+```
+
+Once enabled on your account, Claude Code also pulls them into
+`~/.claude/skills/synced/` (that folder name is reserved — don't author into it).
+
+### Route 2 — personal skills, all projects on one machine
+
+```bash
+bash .claude/skills/install-personal.sh          # symlink, tracks git pulls
+bash .claude/skills/install-personal.sh --copy   # independent copy
+```
+
+Links each skill into `~/.claude/skills/`. Local Claude Code sessions only —
+Cowork, cloud sessions and routines do **not** read this directory.
+
+### Route 3 — plugin marketplace (ui-ux-pro-max only, stays updated)
+
+```
+/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
+/plugin install ui-ux-pro-max@ui-ux-pro-max-skill
+```
+
+Installs as `ui-ux-pro-max@ui-ux-pro-max-skill` across projects on that machine,
+and upgrades with the upstream repo.
+
+### Caveats for the account-upload route
+
+- **Scripts that shell out won't work off your machine.**
+  `ui-styling/scripts/shadcn_add.py` runs `npx shadcn add`, and the `brand` /
+  `design-system` `.cjs` scripts need Node in the project. On claude.ai these
+  have no project to act on.
+- **Project-relative paths break.** Several SKILL.md files invoke scripts as
+  `.claude/skills/<name>/scripts/…`, which resolves in this repo but not in a
+  claude.ai container where the skill is unpacked elsewhere.
+- **`ui-styling` is the big one** (2.6 MB zipped, mostly bundled OFL fonts). If
+  an upload is rejected for size, drop `ui-styling/canvas-fonts/` first.
+- The pure-data skills — `ui-ux-pro-max`, `design-system`, `slides`,
+  `banner-design`, `shadcn`, `migrate-radix-to-base` — travel best, since they
+  are markdown plus stdlib-Python lookups.
+
 ## Local modifications
 
 Only one: `ui-ux-pro-max/SKILL.md` had its script paths rewritten from
